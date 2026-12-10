@@ -24,6 +24,58 @@ test("provides the shared RSS icon", () => {
   assert.match(navbarIcons.rss, /<svg/);
 });
 
+test("shows total Discord members and shares the lookup across navbars", async () => {
+  let NavbarActions;
+  const requests = [];
+  class HTMLElement {
+    dataset = {};
+
+    constructor(href) {
+      this.link = { href, setAttribute: (name, value) => { this.link[name] = value; } };
+      this.count = { hidden: true, closest: () => this.link };
+    }
+
+    querySelector(selector) {
+      if (selector === "[data-csk-discord-members][hidden]" && this.count.hidden) return this.count;
+    }
+
+    querySelectorAll() {
+      return [];
+    }
+  }
+
+  defineNavbarActions({
+    HTMLElement,
+    customElements: { get() {}, define(name, element) { NavbarActions = element; } },
+    document: { addEventListener() {} },
+    async fetch(url) {
+      requests.push(url);
+      if (url.includes("/expired?")) return new Response(null, { status: 404 });
+      return Response.json({ approximate_member_count: 1346, approximate_presence_count: 201 });
+    },
+  });
+
+  const header = new NavbarActions("https://discord.gg/community");
+  const mobile = new NavbarActions("https://discord.com/invite/community/?ref=docs");
+  const expired = new NavbarActions("https://discord.gg/expired");
+  const other = new NavbarActions("https://discord.gg.example.com/community");
+  for (const navbar of [header, mobile, expired, other]) navbar.connectedCallback();
+  await new Promise(setImmediate);
+
+  assert.deepEqual(requests, [
+    "https://discord.com/api/v10/invites/community?with_counts=true",
+    "https://discord.com/api/v10/invites/expired?with_counts=true",
+  ]);
+  const formatted = (1346).toLocaleString();
+  for (const navbar of [header, mobile]) {
+    assert.equal(navbar.count.hidden, false);
+    assert.equal(navbar.count.textContent, formatted);
+    assert.equal(navbar.link["aria-label"], `Discord, about ${formatted} members`);
+  }
+  assert.equal(expired.count.hidden, true);
+  assert.equal(other.count.hidden, true);
+});
+
 test("exports the shared text link class", () => {
   assert.equal(uiClassNames.textLink, "csk-text-link");
 });

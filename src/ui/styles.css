@@ -133,17 +133,20 @@ csk-navbar-actions,
 }
 
 .csk-navbar-version[hidden],
-.csk-navbar-stars[hidden] {
+.csk-navbar-stars[hidden],
+.csk-navbar-discord [hidden] {
   display: none;
 }
 
 .csk-navbar-repository svg,
+.csk-navbar-discord svg,
 .csk-navbar-icon svg {
   display: block;
   flex: 0 0 auto;
 }
 
-.csk-navbar-repository {
+.csk-navbar-repository,
+.csk-navbar-discord {
   align-self: stretch;
   gap: 0.3rem;
   white-space: nowrap;

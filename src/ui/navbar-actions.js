@@ -11,6 +11,7 @@ export function defineNavbarActions(windowObject = window) {
   const { customElements, document, HTMLElement } = windowObject;
   if (customElements.get('csk-navbar-actions')) return;
 
+  const discordMemberRequests = new Map();
   let swap;
   document.addEventListener('astro:before-swap', (event) => {
     swap = {
@@ -46,6 +47,8 @@ export function defineNavbarActions(windowObject = window) {
         const icon = navbarIcons[element.getAttribute('data-csk-icon')];
         if (icon && !element.firstElementChild) element.innerHTML = icon;
       }
+
+      this.updateDiscordMembers();
 
       const endpoint = this.dataset.metadataEndpoint;
       if (!endpoint || this.dataset.metadataLoaded !== undefined) return;
@@ -87,6 +90,33 @@ export function defineNavbarActions(windowObject = window) {
           releaseLink.hidden = false;
         }
       }).catch(() => {});
+    }
+
+    updateDiscordMembers() {
+      const count = this.querySelector('[data-csk-discord-members][hidden]');
+      const link = count?.closest('a');
+      const code = link?.href.match(/^https?:\/\/(?:www\.)?(?:discord\.gg\/|discord(?:app)?\.com\/invite\/)([\w-]+)\/?(?:[?#]|$)/)?.[1];
+      if (!code) return;
+
+      let request = discordMemberRequests.get(code);
+      if (!request) {
+        request = windowObject.fetch(`https://discord.com/api/v10/invites/${code}?with_counts=true`, {
+          credentials: 'omit',
+          referrerPolicy: 'no-referrer',
+        }).then((response) => response.ok ? response.json() : null).catch(() => null);
+        discordMemberRequests.set(code, request);
+      }
+
+      request.then((invite) => {
+        const members = invite?.approximate_member_count;
+        if (!Number.isSafeInteger(members) || members < 0) return;
+        const total = members.toLocaleString();
+        const label = `Discord, about ${total} ${members === 1 ? 'member' : 'members'}`;
+        count.textContent = total;
+        link.setAttribute('aria-label', label);
+        link.title = label;
+        count.hidden = false;
+      });
     }
 
     disconnectedCallback() {

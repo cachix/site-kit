@@ -103,8 +103,9 @@ const resolvedRss = !blog || rss === false
     }
     {
       discordHref && (
-        <a class="csk-navbar-social" href={discordHref} rel="me" aria-label="Discord">
+        <a class="csk-navbar-social csk-navbar-discord" href={discordHref} rel="me" aria-label="Discord">
           <Fragment set:html={navbarIcons.discord} />
+          <span data-csk-discord-members hidden></span>
         </a>
       )
     }
